@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>227 Directory Traversal Lab - Cybersecurity</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><path d="M6 16a4 4 0 0 1 4-4h14l6 7h24a4 4 0 0 1 4 4v27a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4Z" fill="#d97706"/><path d="M6 26h52v24a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4Z" fill="#f59e0b"/><path d="M20 44h18M32 36l8 8-8 8" fill="none" stroke="#14532d" stroke-width="4"/></svg>
+    <div>
+      <p class="kicker">Project 227 <span class="tag">Cybersecurity</span></p>
+      <h1>Directory Traversal Lab</h1>
+      <p class="sub">A file-download endpoint, a virtual file tree, and the dot-dot-slash trick. See how path normalization plus an allow-list keeps requests inside the public folder.</p>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="notice"><strong>Simulation only - no real files are read.</strong> The file tree below is invented data inside this page; nothing on your device is opened. For learning and your own systems only. Never test other people's systems without permission.</section>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Virtual server file tree</h2>
+      <p class="hint">The download endpoint is supposed to serve only files under <code>/var/www/html/public/</code>.</p>
+      <pre id="tree" class="tree"></pre>
+    </section>
+
+    <section class="card">
+      <h2>Request a file</h2>
+      <p class="endpoint">GET /download?file=<span id="endpointEcho">index.html</span></p>
+      <label>file parameter <input id="fileInput" type="text" value="index.html" autocomplete="off" spellcheck="false"></label>
+      <div class="modeRow" role="radiogroup" aria-label="Server mode">
+        <label class="mode"><input type="radio" name="mode" value="unsafe" checked> <span><strong>Unsafe server</strong><small>Joins the input to the public folder and serves whatever path comes out.</small></span></label>
+        <label class="mode"><input type="radio" name="mode" value="safe"> <span><strong>Safe server</strong><small>Decodes fully, canonicalizes the path, then checks it is still inside the public folder (allow-list).</small></span></label>
+      </div>
+      <button type="button" id="goBtn" class="primary">Send simulated request</button>
+      <h3>Try these inputs</h3>
+      <div class="presets" id="presets">
+        <button type="button" data-file="index.html">index.html (legitimate)</button>
+        <button type="button" data-file="images/logo.txt">images/logo.txt (legitimate)</button>
+        <button type="button" data-file="../private/config.txt">../private/config.txt</button>
+        <button type="button" data-file="../../../../etc/passwd">../../../../etc/passwd</button>
+        <button type="button" data-file="%2e%2e%2fprivate%2fconfig.txt">%2e%2e%2f encoded</button>
+        <button type="button" data-file="%252e%252e%252fprivate%252fconfig.txt">double-encoded %252e</button>
+        <button type="button" data-file="....//....//private/config.txt">....// (beats naive filters)</button>
+        <button type="button" data-file="/etc/passwd">/etc/passwd absolute</button>
+        <button type="button" data-file="images/../about.html">images/../about.html (stays inside)</button>
+        <button type="button" data-file="missing.txt">missing.txt (not found)</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>What the server did, step by step</h2>
+    <ol id="steps" class="steps"><li class="empty">Send a request to see the decoding, joining and normalization steps.</li></ol>
+    <p id="verdict" class="verdict" role="status"></p>
+    <h3>Response body (simulated)</h3>
+    <pre id="bodyOut" class="body">-</pre>
+  </section>
+
+  <section class="card">
+    <h2>How to defend a real download endpoint</h2>
+    <ul>
+      <li><strong>Canonicalize, then check the prefix:</strong> resolve the final absolute path (realpath) and require it to start with the allowed base directory. This one check defeats dot-dot, encoding and absolute-path tricks together.</li>
+      <li><strong>Decode before you check, and decode fully:</strong> checking the raw string misses %2e%2e%2f; decoding once misses double encoding. Normalize first, validate the result.</li>
+      <li><strong>Prefer an allow-list of file ids:</strong> let users pick <code>file=3</code> and map ids to paths on the server, so user input never becomes a path at all.</li>
+      <li><strong>Never blacklist "../" by string replacement:</strong> removing it once turns <code>....//</code> into <code>../</code>. Blacklists lose; canonicalization wins.</li>
+      <li><strong>Least privilege:</strong> run the server as a user that cannot read config files and secrets, so even a bug leaks less.</li>
+    </ul>
+  </section>
+</main>
+<footer>Built by MITHAIGHAR TOUFIQ</footer>
+<script src="script.js"></script>
+</body>
+</html>
